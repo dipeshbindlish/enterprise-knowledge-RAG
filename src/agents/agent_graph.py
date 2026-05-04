@@ -6,6 +6,7 @@ from src.rag.generator import generate_answer
 from src.utils.logger import get_logger
 from src.tools.tool_registry import TOOLS
 from src.utils.memory import Memory
+from src.utils.timer import time_it
 
 memory = Memory()
 
@@ -24,6 +25,7 @@ class AgentState(TypedDict):
     retry: bool
 
 
+@time_it
 def planner(state: AgentState):
     query = state["query"]
 
@@ -63,6 +65,7 @@ Plan:
     return {"plan": steps}
 
 
+@time_it
 def synthesizer(state: AgentState):
     logger.info("Synthesizing final answer")
 
@@ -130,6 +133,7 @@ Do NOT repeat the question or instructions.
 #     return {"route": "rag"}
 
 
+@time_it
 def tool_node(state: AgentState):
     from src.tools.tool_registry import TOOLS
 
@@ -141,6 +145,7 @@ def tool_node(state: AgentState):
     return {"tool_context": str(data)[:300]}
 
 
+@time_it
 def rag_node(state: AgentState):
     if "rag" not in state["plan"]:
         return {}
@@ -152,8 +157,7 @@ def rag_node(state: AgentState):
 
     return {"rag_context": context}
 
-
-# def llm_node(state: AgentState):
+    # def llm_node(state: AgentState):
     logger.info("Generating answer")
 
     prompt = f"""
@@ -180,6 +184,8 @@ Answer:
 
     return {"answer": generate_answer(prompt)}
 
+
+@time_it
 def evaluator(state: AgentState):
     logger.info("Evaluating answer quality")
 
@@ -191,6 +197,8 @@ def evaluator(state: AgentState):
 
     return {"retry": False}
 
+
+@time_it
 def retry_node(state: AgentState):
     logger.info("Retrying with refined prompt")
 
@@ -240,11 +248,7 @@ builder.set_entry_point("planner")
 builder.add_conditional_edges(
     "planner",
     route_plan,
-    {
-        "tool_only": "tool",
-        "rag_only": "rag",
-        "tool_then_rag": "tool"
-    }
+    {"tool_only": "tool", "rag_only": "rag", "tool_then_rag": "tool"},
 )
 
 builder.add_edge("tool", "rag")
@@ -257,10 +261,7 @@ builder.add_edge("synth", "eval")
 builder.add_conditional_edges(
     "eval",
     lambda x: "retry" if x["retry"] else "done",
-    {
-        "retry": "retry",
-        "done": "__end__"
-    }
+    {"retry": "retry", "done": "__end__"},
 )
 
 builder.add_edge("retry", "synth")

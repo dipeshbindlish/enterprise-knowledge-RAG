@@ -2,8 +2,13 @@ from transformers import pipeline
 from src.utils.config import LLM_MODEL
 import re
 
-pipe = pipeline("text-generation", model=LLM_MODEL, max_new_tokens=150)
-
+pipe = pipeline(
+    "text-generation",
+    model=LLM_MODEL,
+    max_new_tokens=150,
+    clean_up_tokenization_spaces=False,
+    device_map="auto",
+)
 
 
 def generate_answer(prompt):
