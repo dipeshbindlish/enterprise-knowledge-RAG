@@ -1,5 +1,5 @@
 from langgraph.graph import StateGraph
-from typing import TypedDict
+from typing import TypedDict, List
 from src.tools.finance_tool import get_financials
 from src.rag.retriever import retriever
 from src.rag.generator import generate_answer
@@ -11,9 +11,6 @@ from src.utils.timer import time_it
 memory = Memory()
 
 logger = get_logger()
-
-
-from typing import TypedDict, List
 
 
 class AgentState(TypedDict):
@@ -37,6 +34,9 @@ Decide steps to answer the query.
 Available actions:
 - TOOL (for financial data)
 - RAG (for document explanation)
+
+Available Tools:
+{TOOLS}
 
 Return steps as a comma-separated list.
 
@@ -69,7 +69,8 @@ Plan:
 def synthesizer(state: AgentState):
     logger.info("Synthesizing final answer")
 
-    mem_context = memory.get_context()
+
+    mem_context = memory.get_relevant(state["query"])
 
     prompt = f"""
 Answer the question using the data below.
